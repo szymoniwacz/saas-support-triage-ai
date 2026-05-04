@@ -20,3 +20,7 @@ config/credentials/*.key
 # Ignore key files for decrypting credentials and more.
 /config/*.key
 
+
+# SQLite
+*.sqlite3
+*.sqlite3-*
