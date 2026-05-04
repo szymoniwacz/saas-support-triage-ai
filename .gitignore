@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+
+# Bundler
+.bundle/
+vendor/bundle/
+
+# Logs and temp files
+log/
+tmp/
+
+# Environment files
+.env
+.env.*
+
+# Rails secrets
+config/master.key
+config/credentials/*.key
