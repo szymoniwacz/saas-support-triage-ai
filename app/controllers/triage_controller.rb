@@ -1,4 +1,7 @@
 class TriageController < ApplicationController
+  # JSON API-style clients (e.g. curl) do not send a session CSRF token.
+  skip_forgery_protection only: :create
+
   def create
     ticket = Ticket.new(ticket_params)
 

@@ -34,4 +34,21 @@ RSpec.describe "POST /triage", type: :request do
     expect(json["errors"]).to be_a(Hash)
     expect(json["errors"]["body"]).to be_present
   end
+
+  it "accepts JSON POST without CSRF when forgery protection is enabled" do
+    previous = Rails.application.config.action_controller.allow_forgery_protection
+    Rails.application.config.action_controller.allow_forgery_protection = true
+    begin
+      post "/triage",
+           params: {
+             subject: "Production outage",
+             body: "Users cannot login"
+           },
+           as: :json
+
+      expect(response).to have_http_status(:ok)
+    ensure
+      Rails.application.config.action_controller.allow_forgery_protection = previous
+    end
+  end
 end
