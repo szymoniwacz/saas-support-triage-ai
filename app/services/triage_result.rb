@@ -1,11 +1,13 @@
 class TriageResult
-  attr_reader :classification, :priority, :route, :explanation
+  attr_reader :classification, :priority, :route, :explanation, :confidence, :signals
 
-  def initialize(classification:, priority:, route:, explanation:)
+  def initialize(classification:, priority:, route:, explanation:, confidence:, signals:)
     @classification = classification
     @priority = priority
     @route = route
     @explanation = explanation
+    @confidence = confidence
+    @signals = signals.freeze
     freeze
   end
 
@@ -14,7 +16,9 @@ class TriageResult
       classification: classification,
       priority: priority,
       route: route,
-      explanation: explanation
+      explanation: explanation,
+      confidence: confidence,
+      signals: signals
     }
   end
 end
