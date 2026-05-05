@@ -5,11 +5,26 @@ class TriageController < ApplicationController
   def create
     ticket = Ticket.new(ticket_params)
 
-    if ticket.valid?
-      render json: TriageService.call(ticket).to_h
-    else
+    unless ticket.valid?
       render json: { errors: ticket.errors.messages }, status: :unprocessable_entity
+      return
     end
+
+    result = nil
+    Ticket.transaction do
+      ticket.save!
+      result = TriageService.call(ticket)
+      ticket.update!(
+        classification: result.classification,
+        priority: result.priority,
+        route: result.route,
+        explanation: result.explanation,
+        confidence: result.confidence,
+        signals: result.signals
+      )
+    end
+
+    render json: result.to_h
   end
 
   private

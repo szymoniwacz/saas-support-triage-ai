@@ -10,10 +10,16 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_05_170600) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_05_210000) do
   create_table "tickets", force: :cascade do |t|
     t.text "body", null: false
+    t.string "classification"
+    t.float "confidence"
     t.datetime "created_at", null: false
+    t.text "explanation"
+    t.string "priority"
+    t.string "route"
+    t.json "signals"
     t.string "subject", null: false
     t.datetime "updated_at", null: false
   end
