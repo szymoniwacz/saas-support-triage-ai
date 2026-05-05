@@ -1,0 +1,28 @@
+---
+description: Review changed code for this Rails project
+alwaysApply: false
+---
+
+# Code review rules
+
+Review only changed or newly added code.
+
+Check:
+- correctness
+- unnecessary files or dependencies
+- Rails convention violations
+- over-engineering
+- missing tests
+- security-sensitive changes
+- accidental reintroduction of skipped Rails components
+
+Before giving feedback:
+- inspect git diff
+- read full changed files when needed
+- separate blocking issues from suggestions
+
+Output:
+- Critical
+- Warnings
+- Suggestions
+- Good decisions

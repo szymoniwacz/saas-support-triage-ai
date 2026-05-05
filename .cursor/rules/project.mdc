@@ -1,0 +1,41 @@
+---
+alwaysApply: true
+---
+
+# Project rules
+
+Minimal Rails 8 app for SaaS Support Triage AI.
+
+Use:
+- Ruby 3.4.9 via mise
+- Rails 8.1.x
+- SQLite for local MVP
+- RSpec for tests
+
+Keep the project backend-first and small.
+
+Do not add unless explicitly asked:
+- JavaScript
+- Hotwire
+- Action Cable
+- Active Storage
+- Action Text
+- Action Mailbox
+- Docker
+- CI
+- RuboCop
+- Brakeman
+- external AI API calls
+
+Architecture:
+- use Rails conventions first
+- keep controllers small
+- put triage logic in service objects
+- keep AI behind an interface
+- prefer deterministic triage before real AI calls
+- avoid premature abstractions
+
+Workflow:
+- one small change at a time
+- check git status before commits
+- do not commit secrets, sqlite files, vendor/bundle, .bundle, log, tmp
