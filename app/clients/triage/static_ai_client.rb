@@ -1,5 +1,5 @@
 module Triage
-  class StaticAiClient
+  class StaticAiClient < Client
     def classify(subject:, body:)
       {
         classification: "general",
