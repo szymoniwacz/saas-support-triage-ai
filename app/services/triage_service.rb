@@ -1,19 +1,33 @@
 class TriageService
-  DEFAULT_ENGINE = Triage::DeterministicEngine.new
+  class UnknownEngineError < StandardError; end
 
-  def self.call(ticket)
-    new(ticket).call
+  DEFAULT_ENGINE_NAME = "deterministic"
+
+  def self.call(ticket, engine: nil)
+    new(ticket, engine: engine).call
   end
 
-  def initialize(ticket)
+  def initialize(ticket, engine: nil)
     @ticket = ticket
+    @engine_name = (engine.presence || DEFAULT_ENGINE_NAME).to_s
   end
 
   def call
-    DEFAULT_ENGINE.call(ticket)
+    engine.call(ticket)
   end
 
   private
 
-  attr_reader :ticket
+  attr_reader :ticket, :engine_name
+
+  def engine
+    case engine_name
+    when "deterministic"
+      Triage::DeterministicEngine.new
+    when "ai"
+      Triage::AiEngine.new(client: Triage::StaticAiClient.new)
+    else
+      raise UnknownEngineError, "Unknown engine: #{engine_name}"
+    end
+  end
 end

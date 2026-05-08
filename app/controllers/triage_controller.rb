@@ -13,7 +13,7 @@ class TriageController < ApplicationController
     result = nil
     Ticket.transaction do
       ticket.save!
-      result = TriageService.call(ticket)
+      result = TriageService.call(ticket, engine: params[:engine])
       ticket.update!(
         classification: result.classification,
         priority: result.priority,
@@ -25,6 +25,8 @@ class TriageController < ApplicationController
     end
 
     render json: result.to_h
+  rescue TriageService::UnknownEngineError => e
+    render json: { errors: { engine: [e.message] } }, status: :bad_request
   end
 
   private

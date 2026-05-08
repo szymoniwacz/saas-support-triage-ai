@@ -69,4 +69,57 @@ RSpec.describe "POST /triage", type: :request do
       Rails.application.config.action_controller.allow_forgery_protection = previous
     end
   end
+
+  it "supports engine=deterministic" do
+    post "/triage",
+         params: {
+           subject: "Production outage",
+           body: "Users cannot login and see 500 errors",
+           engine: "deterministic"
+         },
+         as: :json
+
+    expect(response).to have_http_status(:ok)
+    json = response.parsed_body
+    expect(json["classification"]).to eq("incident")
+    expect(json["priority"]).to eq("high")
+    expect(json["route"]).to eq("technical_support")
+    expect(json).to include("explanation", "confidence", "signals")
+  end
+
+  it "supports engine=ai with local static AI client" do
+    post "/triage",
+         params: {
+           subject: "Production outage",
+           body: "Users cannot login and see 500 errors",
+           engine: "ai"
+         },
+         as: :json
+
+    expect(response).to have_http_status(:ok)
+    json = response.parsed_body
+    expect(json["classification"]).to eq("general")
+    expect(json["priority"]).to eq("medium")
+    expect(json["route"]).to eq("general_support")
+    expect(json["explanation"]).to eq("Local demo static AI client response.")
+    expect(json["confidence"]).to eq(0.6)
+    expect(json["signals"]).to eq(["ai.demo.static_response"])
+  end
+
+  it "returns 400 for unknown engine" do
+    expect do
+      post "/triage",
+           params: {
+             subject: "Production outage",
+             body: "Users cannot login and see 500 errors",
+             engine: "unknown"
+           },
+           as: :json
+    end.not_to change(Ticket, :count)
+
+    expect(response).to have_http_status(:bad_request)
+    json = response.parsed_body
+    expect(json["errors"]).to be_a(Hash)
+    expect(json["errors"]["engine"]).to be_present
+  end
 end
