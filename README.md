@@ -1,24 +1,68 @@
-# README
+# SaaS Support Triage AI (MVP)
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+Minimal Rails 8 API for triaging inbound support tickets into:
+- `classification` (incident, billing, general)
+- `priority` (high, medium, low)
+- `route` (technical_support, billing_support, general_support)
 
-Things you may want to cover:
+The endpoint persists the ticket and returns a structured triage result.
 
-* Ruby version
+## Architecture (brief)
 
-* System dependencies
+- **Deterministic engine**: `Triage::DeterministicEngine`
+  - Rule/keyword based logic.
+  - Default engine for the API.
+- **AI engine**: `Triage::AiEngine`
+  - Implements the same `Triage::Engine` interface.
+  - Expects structured client output and validates required fields.
+  - Converts client output into `TriageResult`.
+- **AI client abstraction**:
+  - `Triage::AiEngine` receives an injected client object (`#classify`).
+  - Current MVP client is `Triage::StaticAiClient` (local, fixed response; no external API calls).
 
-* Configuration
+## Setup
 
-* Database creation
+```bash
+mise install
+mise exec -- bundle install
+mise exec -- bin/rails db:prepare
+```
 
-* Database initialization
+## Run server
 
-* How to run the test suite
+```bash
+mise exec -- bin/rails server
+```
 
-* Services (job queues, cache servers, search engines, etc.)
+## Run specs
 
-* Deployment instructions
+```bash
+mise exec -- bundle exec rspec
+```
 
-* ...
+## API examples
+
+Default deterministic engine:
+
+```bash
+curl -sS -X POST http://localhost:3000/triage \
+  -H "Content-Type: application/json" \
+  -d '{
+    "subject":"Production outage",
+    "body":"Users cannot login and see 500 errors"
+  }'
+```
+
+Explicit AI engine:
+
+```bash
+curl -sS -X POST http://localhost:3000/triage \
+  -H "Content-Type: application/json" \
+  -d '{
+    "subject":"Production outage",
+    "body":"Users cannot login and see 500 errors",
+    "engine":"ai"
+  }'
+```
+
+`engine=ai` currently uses a local static AI client (`Triage::StaticAiClient`) for deterministic demo responses and does not call external providers.
