@@ -61,5 +61,70 @@ RSpec.describe Triage::AiEngine do
         body: "How can I rename a workspace?"
       )
     end
+
+    it "raises a specific error when a required field is missing" do
+      fake_client = Class.new do
+        def classify(subject:, body:)
+          {
+            classification: "general",
+            priority: "low",
+            route: "general_support",
+            confidence: 0.3,
+            signals: []
+          }
+        end
+      end.new
+
+      engine = described_class.new(client: fake_client)
+      ticket = Ticket.new(subject: "Question", body: "How can I rename a workspace?")
+
+      expect { engine.call(ticket) }
+        .to raise_error(Triage::AiEngine::InvalidClientResponseError, /missing required fields: explanation/)
+    end
+
+    it "raises a specific error when confidence is invalid" do
+      fake_client = Class.new do
+        def classify(subject:, body:)
+          {
+            classification: "incident",
+            priority: "high",
+            route: "technical_support",
+            explanation: "Likely outage.",
+            confidence: 1.2,
+            signals: ["ai.incident.outage"]
+          }
+        end
+      end.new
+
+      engine = described_class.new(client: fake_client)
+      ticket = Ticket.new(subject: "Outage", body: "Users cannot login")
+
+      expect { engine.call(ticket) }
+        .to raise_error(
+          Triage::AiEngine::InvalidClientResponseError,
+          /confidence must be numeric and between 0.0 and 1.0/
+        )
+    end
+
+    it "raises a specific error when signals is not an array" do
+      fake_client = Class.new do
+        def classify(subject:, body:)
+          {
+            classification: "incident",
+            priority: "high",
+            route: "technical_support",
+            explanation: "Likely outage.",
+            confidence: 0.9,
+            signals: "ai.incident.outage"
+          }
+        end
+      end.new
+
+      engine = described_class.new(client: fake_client)
+      ticket = Ticket.new(subject: "Outage", body: "Users cannot login")
+
+      expect { engine.call(ticket) }
+        .to raise_error(Triage::AiEngine::InvalidClientResponseError, /signals must be an array/)
+    end
   end
 end

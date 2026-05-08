@@ -1,5 +1,16 @@
 module Triage
   class AiEngine < Engine
+    class InvalidClientResponseError < StandardError; end
+
+    REQUIRED_FIELDS = %i[
+      classification
+      priority
+      route
+      explanation
+      confidence
+      signals
+    ].freeze
+
     def initialize(client:)
       @client = client
     end
@@ -9,6 +20,7 @@ module Triage
         subject: ticket.subject,
         body: ticket.body
       )
+      validate_response!(raw_result)
 
       TriageResult.new(
         classification: raw_result.fetch(:classification),
@@ -23,5 +35,21 @@ module Triage
     private
 
     attr_reader :client
+
+    def validate_response!(raw_result)
+      missing_fields = REQUIRED_FIELDS.reject { |field| raw_result.key?(field) }
+      if missing_fields.any?
+        raise InvalidClientResponseError, "AI client response missing required fields: #{missing_fields.join(', ')}"
+      end
+
+      confidence = raw_result[:confidence]
+      unless confidence.is_a?(Numeric) && confidence.between?(0.0, 1.0)
+        raise InvalidClientResponseError, "AI client response confidence must be numeric and between 0.0 and 1.0"
+      end
+
+      return if raw_result[:signals].is_a?(Array)
+
+      raise InvalidClientResponseError, "AI client response signals must be an array"
+    end
   end
 end
