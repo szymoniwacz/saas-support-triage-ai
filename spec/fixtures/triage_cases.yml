@@ -1,0 +1,70 @@
+# Expected outputs match Triage::DeterministicEngine (and TriageService) as of dataset authoring.
+- id: incident_outage
+  description: Service outage reported by customer
+  subject: Complete outage in production
+  body: Our team cannot work—complete outage since 09:00 UTC with no ETA.
+  classification: incident
+  priority: high
+
+- id: incident_down
+  description: Regional downtime wording
+  subject: EU pod status
+  body: The dashboard says the EU region is down for all paid accounts.
+  classification: incident
+  priority: high
+
+- id: incident_error
+  description: Generic error when saving
+  subject: Save fails in editor
+  body: I get an error every time I try to save the draft. Nothing is stored.
+  classification: incident
+  priority: high
+
+- id: incident_500
+  description: HTTP 500 on critical path
+  subject: Checkout returns 500
+  body: Shoppers see 500 on the final step; we see spikes in error rate.
+  classification: incident
+  priority: high
+
+- id: incident_cannot_login
+  description: Login failure after reset
+  subject: SSO login broken
+  body: After the password reset I still cannot login on mobile or desktop.
+  classification: incident
+  priority: high
+
+- id: billing_invoice_charged
+  description: Duplicate charge on invoice
+  subject: Double charge on April invoice
+  body: I was charged twice for the same invoice. Please review the payment.
+  classification: billing
+  priority: medium
+
+- id: billing_refund
+  description: Refund request
+  subject: Refund for unused seats
+  body: We downgraded last week and need a refund for the unused billing period.
+  classification: billing
+  priority: medium
+
+- id: general_onboarding
+  description: Product how-to without incident or billing terms
+  subject: Onboarding checklist
+  body: Where can I find the onboarding checklist for new hires on our team?
+  classification: general
+  priority: low
+
+- id: mixed_billing_and_incident
+  description: Billing keywords present but incident takes precedence
+  subject: Cannot pay while site is down
+  body: I need to update my payment method but the app is down and shows an error.
+  classification: incident
+  priority: high
+
+- id: general_download
+  description: Download wording must not false-match incident down rule
+  subject: Export monthly report
+  body: I need to download the CSV export but the button is greyed out.
+  classification: general
+  priority: low
