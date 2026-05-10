@@ -19,8 +19,9 @@ RSpec.describe Triage::EngineResolver do
       engine = resolver.resolve
 
       expect(engine).to be_a(Triage::AiEngine)
-      client = engine.instance_variable_get(:@client)
-      expect(client).to be_a(Triage::StaticAiClient)
+      result = engine.call(Ticket.new(subject: "Any subject", body: "Any body"))
+      expect(result.explanation).to eq("Local demo static AI client response.")
+      expect(result.signals).to eq(["ai.demo.static_response"])
     end
 
     it "raises for unknown engine" do

@@ -1,4 +1,4 @@
-# Expected outputs match Triage::DeterministicEngine (and TriageService) as of dataset authoring.
+# Expected classification/priority baseline for Triage::DeterministicEngine (see spec/triage_evaluation_spec.rb).
 - id: incident_outage
   description: Service outage reported by customer
   subject: Complete outage in production
