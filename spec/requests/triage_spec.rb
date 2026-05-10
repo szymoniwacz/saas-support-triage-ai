@@ -87,12 +87,12 @@ RSpec.describe "POST /triage", type: :request do
     expect(json).to include("explanation", "confidence", "signals")
   end
 
-  it "supports engine=ai with local static AI client" do
+  it "supports engine=ai_static with local static AI client" do
     post "/triage",
          params: {
            subject: "Production outage",
            body: "Users cannot login and see 500 errors",
-           engine: "ai"
+           engine: "ai_static"
          },
          as: :json
 
@@ -104,6 +104,59 @@ RSpec.describe "POST /triage", type: :request do
     expect(json["explanation"]).to eq("Local demo static AI client response.")
     expect(json["confidence"]).to eq(0.6)
     expect(json["signals"]).to eq(["ai.demo.static_response"])
+  end
+
+  it "falls back to static client for engine=ai when OPENAI_API_KEY is unset" do
+    original = ENV["OPENAI_API_KEY"]
+    ENV.delete("OPENAI_API_KEY")
+    begin
+      post "/triage",
+           params: {
+             subject: "Production outage",
+             body: "Users cannot login and see 500 errors",
+             engine: "ai"
+           },
+           as: :json
+
+      expect(response).to have_http_status(:ok)
+      json = response.parsed_body
+      expect(json["explanation"]).to eq("Local demo static AI client response.")
+    ensure
+      ENV["OPENAI_API_KEY"] = original
+    end
+  end
+
+  it "uses OpenAI-backed client for engine=ai when OPENAI_API_KEY is set" do
+    fake_client = instance_double(Triage::OpenAiClient)
+    allow(fake_client).to receive(:classify).and_return(
+      classification: "incident",
+      priority: "high",
+      route: "technical_support",
+      explanation: "Stubbed OpenAI triage.",
+      confidence: 0.91,
+      signals: ["stub.openai"]
+    )
+    allow(Triage::OpenAiClient).to receive(:new).and_return(fake_client)
+
+    original = ENV["OPENAI_API_KEY"]
+    ENV["OPENAI_API_KEY"] = "test-key-openai-wired"
+    begin
+      post "/triage",
+           params: {
+             subject: "Production outage",
+             body: "Users cannot login and see 500 errors",
+             engine: "ai"
+           },
+           as: :json
+
+      expect(response).to have_http_status(:ok)
+      json = response.parsed_body
+      expect(json["classification"]).to eq("incident")
+      expect(json["route"]).to eq("technical_support")
+      expect(json["signals"]).to eq(["stub.openai"])
+    ensure
+      ENV["OPENAI_API_KEY"] = original
+    end
   end
 
   it "returns 400 for unknown engine" do

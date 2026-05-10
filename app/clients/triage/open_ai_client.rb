@@ -42,8 +42,21 @@ module Triage
       {
         model: DEFAULT_MODEL,
         temperature: 0,
+        response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: "Return only JSON with classification, priority, route, explanation, confidence, signals." },
+          {
+            role: "system",
+            content: <<~TEXT.squish
+              You classify support tickets. Reply with a single JSON object (keys in English) containing exactly:
+              "classification" (one of: incident, billing, general),
+              "priority" (one of: high, medium, low),
+              "route" (technical_support, billing_support, or general_support),
+              "explanation" (short string),
+              "confidence" (number from 0.0 to 1.0),
+              "signals" (array of short string tags).
+              Output valid JSON only.
+            TEXT
+          },
           { role: "user", content: "Subject: #{subject}\nBody: #{body}" }
         ]
       }.to_json
@@ -54,9 +67,16 @@ module Triage
       content = parsed.dig("choices", 0, "message", "content")
       raise InvalidResponseError, "OpenAI response missing message content" if content.to_s.strip.empty?
 
-      JSON.parse(content, symbolize_names: true)
+      normalized = normalize_message_content(content)
+      JSON.parse(normalized, symbolize_names: true)
     rescue JSON::ParserError => e
       raise InvalidResponseError, "OpenAI response was not valid JSON: #{e.message}"
+    end
+
+    def normalize_message_content(content)
+      text = content.to_s.strip
+      text = text.sub(/\A```(?:json)?\s*/i, "").sub(/\s*```\z/, "")
+      text.strip
     end
 
     class DefaultRequester
@@ -67,6 +87,11 @@ module Triage
 
         response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https") do |http|
           http.request(request)
+        end
+
+        unless response.is_a?(Net::HTTPSuccess)
+          snippet = response.body.to_s.byteslice(0, 800)
+          raise InvalidResponseError, "OpenAI HTTP #{response.code}: #{snippet}"
         end
 
         response.body
